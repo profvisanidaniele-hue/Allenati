@@ -110,11 +110,11 @@ const DEF={
 A:[{n:"Kettlebell swing",r:"15",s:0,kb:1,c:"La spinta parte dalle anche, le braccia accompagnano. Il kettlebell sale all'altezza del petto, schiena neutra."},
 {n:"Goblet squat",r:"12",s:0,kb:1,c:"Kettlebell al petto, talloni a terra, in basso i gomiti stanno dentro le ginocchia."},
 {n:"Push-up",r:"10",s:0,kb:0,c:"Corpo in linea dalla testa ai talloni, gomiti a circa 45 gradi dal busto."},
-{n:"Rematore con kettlebell",r:"10 + 10",s:0,kb:1,c:"Busto inclinato e fermo, tira il gomito verso l'anca senza ruotare il tronco."},
+{"n":"Rematore con manubrio","r":"10 + 10","s":0,"kb":1,"c":"Con un manubrio, inclina il busto mantenendo la schiena neutra. Tira il gomito verso l’anca senza ruotare il tronco; completa 10 ripetizioni per lato."},
 {n:"Plank",r:"30 s",s:30,kb:0,c:"Glutei contratti, bacino in linea con le spalle, respira senza trattenere il fiato."}],
 B:[{n:"Stacco, discesa in 3 secondi",r:"10",s:0,kb:1,c:"Anche indietro, kettlebell vicino alle gambe fino a metà stinco. Scendi contando fino a tre, risali spingendo i piedi nel pavimento."},
 {n:"Military press alternato",r:"8 + 8",s:0,kb:1,c:"Glutei e addome contratti, non inarcare la schiena mentre spingi in alto."},
-{n:"Rematore con kettlebell",r:"10 + 10",s:0,kb:1,c:"Busto inclinato e fermo, tira il gomito verso l'anca senza ruotare il tronco."},
+{"n":"Rematore con manubrio","r":"10 + 10","s":0,"kb":1,"c":"Con un manubrio, inclina il busto mantenendo la schiena neutra. Tira il gomito verso l’anca senza ruotare il tronco; completa 10 ripetizioni per lato."},
 {n:"Affondi indietro",r:"10 + 10",s:0,kb:1,c:"Passo lungo indietro, ginocchio davanti sopra la caviglia, busto dritto."},
 {n:"Hollow hold o plank laterale",r:"30 s",s:30,kb:0,c:"Hollow: zona lombare schiacciata a terra. Plank laterale: 30 secondi per lato, alternali tra i giri."}]};
 const WARM=["Mobilità di caviglie, anche e spalle, 2 minuti","Jumping jack o corsa sul posto, 2 minuti","10 swing leggeri o good morning a corpo libero"];
@@ -127,7 +127,10 @@ let cfg={v:1,circuiti:clone(DEF),pesi:{}},log=[],db=null,store="locale",view="ho
 const lg=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const ls=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const saved=lg(LS);if(saved&&saved.cfg){cfg=saved.cfg;log=saved.log||[]}
+function migrateRow(){let changed=false;for(const c of ["A","B"]){for(const e of cfg.circuiti[c]){if(e.n==="Rematore con kettlebell"){e.n="Rematore con manubrio";e.c="Con un manubrio, inclina il busto mantenendo la schiena neutra. Tira il gomito verso l’anca senza ruotare il tronco; completa 10 ripetizioni per lato.";e.kb=1;changed=true}}}return changed}
+const rowMigrated=migrateRow();
 const saveLocal=()=>ls(LS,{cfg,log});
+if(rowMigrated)saveLocal();
 const q=fn=>{chain=chain.then(fn).catch(()=>{store="locale";if(view==="log")render()});return chain};
 
 function settimana(){return Math.max(1,Math.floor((Date.now()-new Date(2026,10,23))/6048e5)+1)}
@@ -167,13 +170,14 @@ function vPlan(){return `<p class="eyebrow">La tua settimana</p><h1>Piano</h1><p
 
 const CFKEY="allenati-crossfitos-key-v1", cfMedia=new Map(), cfPending=new Map();
 const CF_MAP={
+"Rematore con manubrio":"bent-over-db-row",
 "Kettlebell swing":"kettlebell-swing","Goblet squat":"goblet-squat","Push-up":"push-up","Plank":"plank","Stacco, discesa in 3 secondi":"kettlebell-deadlift","Military press alternato":"one-arm-kettlebell-shoulder-press","Affondi indietro":"kettlebell-reverse-lunge","Hollow hold o plank laterale":"side-plank","Corda":"jump-rope"
 };
 function cfKey(){try{return localStorage.getItem(CFKEY)||""}catch{return ""}}
 function cfSettings(){return '<section class="settingbox"><h2>Animazioni 3D</h2><p class="small">CrossFitOS · servizio gratuito. La chiave resta solo su questo dispositivo e non è inclusa nel backup.</p><p class="small"><a href="https://crossfitos.com/developers" target="_blank" rel="noopener noreferrer">Crea la chiave gratuita</a>. Se richiesto, autorizza l’origine <code>https://profvisanidaniele-hue.github.io</code>.</p><label class="field" for="cfkey">Chiave API personale</label><input id="cfkey" type="password" autocomplete="off" spellcheck="false" placeholder="'+(cfKey()?'Chiave già salvata':'Incolla la chiave qui')+'"><button class="go alt" id="cfSave">Salva e verifica</button><button class="ghost" id="cfForget">Rimuovi chiave</button><p class="statusline" id="cfStatus" role="status">'+(cfKey()?'Chiave configurata.':'Non ancora configurata.')+'</p><p class="small">Le animazioni richiedono internet; i circuiti e il timer funzionano comunque offline.</p></section>'}
 function cfArt(e){
  const id=Object.prototype.hasOwnProperty.call(CF_MAP,e.n)?CF_MAP[e.n]:"";
- const note=e.n==="Stacco, discesa in 3 secondi"?"Mantieni la discesa di tre secondi prevista dalla tua scheda.":e.n==="Military press alternato"?"La clip mostra un braccio: alterna i lati come da scheda.":e.n==="Hollow hold o plank laterale"?"Dimostrazione del plank laterale, una delle due alternative previste.":"";
+ const note=e.n==="Rematore con manubrio"?"La clip mostra due manubri insieme: nel tuo circuito usa un solo manubrio, 10 ripetizioni per lato.":e.n==="Stacco, discesa in 3 secondi"?"Mantieni la discesa di tre secondi prevista dalla tua scheda.":e.n==="Military press alternato"?"La clip mostra un braccio: alterna i lati come da scheda.":e.n==="Hollow hold o plank laterale"?"Dimostrazione del plank laterale, una delle due alternative previste.":"";
  if(!id)return '<div class="cf-panel"><p class="small">Animazione esatta non ancora associata. Segui le indicazioni tecniche della scheda.</p></div>';
  return '<details class="cf-panel" '+(+e.s>0||e.n==="Corda"?'':'open')+'><summary>Dimostrazione 3D</summary><div data-cf-id="'+esc(id)+'" data-cf-name="'+esc(e.n)+'" class="cf-media" aria-live="polite"></div>'+(note?'<p class="small">'+esc(note)+'</p>':'')+'</details>';
 }
@@ -251,7 +255,7 @@ function vEdit(){const c=H.ec||H.circ,ex=cfg.circuiti[c];
 return`<p class="eyebrow">Personalizza</p><h1>Impostazioni</h1><section class="settingbox"><h2>App e dati</h2><p class="small">I dati restano sul dispositivo. Esporta una copia per conservarli o trasferirli.</p><button class="go alt" data-act="backup">Esporta backup</button><label class="field">Importa backup JSON<input type="file" accept="application/json,.json" id="restoreFile"></label><button class="go alt" id="installBtn" data-act="install">Installa app</button><p class="statusline" id="installHint">Da Chrome: menu ⋮ → Aggiungi a schermata Home / Installa app.</p></section>${cfSettings()}<h2>Scheda circuiti</h2><p class="sub">Modifica esercizi, ripetizioni e indicazioni. Se un esercizio ha dei secondi, durante la sessione compare il timer.</p>
 <div class="seg">${["A","B"].map(k=>`<button class="segb ${k===c?"on":""}" style="--c:var(--${k})" data-act="ec" data-v="${k}"><span class="big">${k}</span><span>circuito</span></button>`).join("")}</div>
 ${ex.map((e,i)=>`<div class="ed"><div class="edr"><input data-f="n" data-i="${i}" value="${esc(e.n)}" aria-label="Esercizio"><input data-f="r" data-i="${i}" value="${esc(e.r)}" aria-label="Ripetizioni"></div><textarea data-f="c" data-i="${i}" rows="2" aria-label="Indicazioni">${esc(e.c)}</textarea>
-<div class="edt"><label><input type="checkbox" data-f="kb" data-i="${i}" ${+e.kb?"checked":""}> kettlebell</label><label>secondi <input type="number" min="0" data-f="s" data-i="${i}" value="${esc(e.s||0)}"></label><button data-act="mv" data-i="${i}" data-d="-1" ${i?"":"disabled"} aria-label="Sposta su">↑</button><button data-act="mv" data-i="${i}" data-d="1" ${i<ex.length-1?"":"disabled"} aria-label="Sposta giù">↓</button><button data-act="rm" data-i="${i}">Togli</button></div></div>`).join("")}
+<div class="edt"><label><input type="checkbox" data-f="kb" data-i="${i}" ${+e.kb?"checked":""}> Con sovraccarico</label><label>secondi <input type="number" min="0" data-f="s" data-i="${i}" value="${esc(e.s||0)}"></label><button data-act="mv" data-i="${i}" data-d="-1" ${i?"":"disabled"} aria-label="Sposta su">↑</button><button data-act="mv" data-i="${i}" data-d="1" ${i<ex.length-1?"":"disabled"} aria-label="Sposta giù">↓</button><button data-act="rm" data-i="${i}">Togli</button></div></div>`).join("")}
 <button class="go alt" data-act="add">Aggiungi esercizio</button>
 ${H.reset?`<div class="ask" style="margin-top:14px"><p>Ripristinare il circuito ${c} predefinito?</p><button data-act="noreset">No</button><button class="danger" data-act="reset2">Ripristina</button></div>`:`<button class="go alt" data-act="reset">Ripristina il circuito ${c} predefinito</button>`}`}
 
@@ -301,7 +305,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
 document.addEventListener("input",e=>{if(e.target.id==="nota"&&run){run.note=e.target.value;ls(LR,run)}});
 document.addEventListener("change",e=>{const t=e.target;
 if(t.id==="chartSelect"){H.chart=t.value;render();return}
-if(t.id==="restoreFile"&&t.files[0]){t.files[0].text().then(raw=>{const x=JSON.parse(raw);if(!x.cfg||!Array.isArray(x.cfg.circuiti?.A)||!x.cfg.circuiti.A.length||!Array.isArray(x.cfg.circuiti?.B)||!x.cfg.circuiti.B.length||!Array.isArray(x.log)||!x.cfg.pesi)throw Error();if(!confirm("Sostituire scheda e storico locali con il backup?"))return;cfg=x.cfg;log=x.log;saveLocal();render()}).catch(()=>alert("Backup non valido."));return}
+if(t.id==="restoreFile"&&t.files[0]){t.files[0].text().then(raw=>{const x=JSON.parse(raw);if(!x.cfg||!Array.isArray(x.cfg.circuiti?.A)||!x.cfg.circuiti.A.length||!Array.isArray(x.cfg.circuiti?.B)||!x.cfg.circuiti.B.length||!Array.isArray(x.log)||!x.cfg.pesi)throw Error();if(!confirm("Sostituire scheda e storico locali con il backup?"))return;cfg=x.cfg;log=x.log;migrateRow();saveLocal();render()}).catch(()=>alert("Backup non valido."));return}
 if(t.dataset.peso!==undefined){const v=t.value.trim();if(v)cfg.pesi[t.dataset.peso]=v;else delete cfg.pesi[t.dataset.peso];saveCfg();return}
 if(t.dataset.f){const ex=cfg.circuiti[H.ec||H.circ],e2=ex[+t.dataset.i],f=t.dataset.f;if(!e2)return;e2[f]=f==="kb"?(t.checked?1:0):f==="s"?Math.max(0,parseInt(t.value)||0):t.value;saveCfg()}});
 
